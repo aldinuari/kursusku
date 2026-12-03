@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Detail Kursus - KursusKu')
@@ -197,6 +198,18 @@
         box-shadow: 0 12px 25px rgba(99,102,241,.32);
     }
 
+    .detail-btn-delete {
+        border: none;
+        background: #fff0f1;
+        color: #d34d5c;
+        cursor: pointer;
+        font-family: inherit;
+    }
+
+    .detail-btn-delete:hover {
+        background: #ffe0e3;
+    }
+
     @media (max-width: 576px) {
         .detail-page {
             padding-top: 28px;
@@ -219,7 +232,8 @@
             flex-direction: column;
         }
 
-        .detail-actions a {
+        .detail-actions a,
+        .detail-actions button {
             width: 100%;
         }
     }
@@ -335,10 +349,32 @@
                         ← Kembali ke Daftar Kursus
                     </a>
 
-                    <a href="{{ route('courses.edit', $course) }}"
-                       class="detail-btn detail-btn-edit">
-                        ✎ Edit Kursus
-                    </a>
+                    {{-- Admin dan Operator boleh mengedit --}}
+                    @auth
+                        @if (in_array(auth()->user()->role, ['admin', 'operator']))
+                            <a href="{{ route('courses.edit', $course) }}"
+                               class="detail-btn detail-btn-edit">
+                                ✎ Edit Kursus
+                            </a>
+                        @endif
+                    @endauth
+
+                    {{-- Hanya Admin yang boleh menghapus --}}
+                    @auth
+                        @if (auth()->user()->role === 'admin')
+                            <form action="{{ route('courses.destroy', $course) }}"
+                                  method="POST"
+                                  onsubmit="return confirm('Yakin ingin menghapus kursus ini?')">
+                                @csrf
+                                @method('DELETE')
+
+                                <button type="submit"
+                                        class="detail-btn detail-btn-delete">
+                                    ✕ Hapus Kursus
+                                </button>
+                            </form>
+                        @endif
+                    @endauth
 
                 </div>
 

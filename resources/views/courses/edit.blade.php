@@ -1,4 +1,3 @@
-```php
 @extends('layouts.app')
 
 @section('title', 'Edit Kursus - KursusKu')
@@ -418,4 +417,3 @@
 </div>
 
 @endsection
-```

@@ -128,7 +128,6 @@
         font-size: 13px;
     }
 
-    /* Pencarian dan filter */
     .courses-filter {
         display: flex;
         flex-wrap: wrap;
@@ -278,8 +277,13 @@
     .course-actions {
         display: flex;
         justify-content: center;
+        align-items: center;
         gap: 6px;
         flex-wrap: wrap;
+    }
+
+    .course-actions form {
+        margin: 0;
     }
 
     .course-action-btn {
@@ -323,7 +327,6 @@
         text-align: center;
     }
 
-    /* Pagination */
     .courses-pagination {
         display: flex;
         justify-content: center;
@@ -411,10 +414,13 @@
                     Daftar Kursus →
                 </a>
 
-                <a href="{{ route('courses.create') }}"
-                   class="courses-btn courses-btn-add">
-                    + Tambah Kursus
-                </a>
+                {{-- Tambah kursus tersedia untuk Admin dan Operator --}}
+                @if (auth()->check() && in_array(auth()->user()->role, ['admin', 'operator']))
+                    <a href="{{ route('courses.create') }}"
+                       class="courses-btn courses-btn-add">
+                        + Tambah Kursus
+                    </a>
+                @endif
             </div>
         </div>
 
@@ -549,31 +555,37 @@
                                     @endif
                                 </td>
 
+                                {{-- Aksi kursus --}}
                                 <td>
                                     <div class="course-actions">
 
+                                        {{-- Detail untuk Admin dan Operator --}}
                                         <a href="{{ route('courses.show', $course) }}"
                                            class="course-action-btn action-detail">
                                             Detail
                                         </a>
 
+                                        {{-- Edit untuk Admin dan Operator --}}
                                         <a href="{{ route('courses.edit', $course) }}"
                                            class="course-action-btn action-edit">
                                             Edit
                                         </a>
 
-                                        <form action="{{ route('courses.destroy', $course) }}"
-                                              method="POST"
-                                              onsubmit="return confirm('Yakin ingin menghapus kursus ini?')">
+                                        {{-- Hapus hanya untuk Admin --}}
+                                        @if (auth()->check() && auth()->user()->role === 'admin')
+                                            <form action="{{ route('courses.destroy', $course) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('Yakin ingin menghapus kursus ini?')">
 
-                                            @csrf
-                                            @method('DELETE')
+                                                @csrf
+                                                @method('DELETE')
 
-                                            <button type="submit"
-                                                    class="course-action-btn action-delete">
-                                                Hapus
-                                            </button>
-                                        </form>
+                                                <button type="submit"
+                                                        class="course-action-btn action-delete">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        @endif
 
                                     </div>
                                 </td>

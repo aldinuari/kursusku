@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Participant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class EnrollmentController extends Controller
@@ -26,10 +27,8 @@ class EnrollmentController extends Controller
     // Menampilkan form tambah enrollment
     public function create()
     {
-        // Mengambil data participant berdasarkan nama
         $participants = Participant::orderBy('name')->get();
 
-        // Mengambil kursus yang sedang dibuka
         $courses = Course::where('status', 'open')
             ->orderBy('code')
             ->get();
@@ -43,7 +42,6 @@ class EnrollmentController extends Controller
     // Menyimpan enrollment
     public function store(Request $request)
     {
-        // Validasi data enrollment
         $data = $request->validate(
             [
                 'participant_id' => [
@@ -80,24 +78,48 @@ class EnrollmentController extends Controller
             ]
         );
 
-        // Pastikan kursus masih dibuka
-        $course = Course::where('id', $data['course_id'])
-            ->where('status', 'open')
-            ->first();
+        try {
+            DB::transaction(function () use ($data) {
 
-        if (!$course) {
+                // Mengunci data kursus selama proses pendaftaran
+                $course = Course::where('id', $data['course_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$course || $course->status !== 'open') {
+                    throw new \RuntimeException(
+                        'Kursus tidak tersedia atau sudah ditutup.'
+                    );
+                }
+
+                // Menghitung jumlah peserta yang sudah terdaftar
+                $jumlahTerdaftar = Enrollment::where(
+                    'course_id',
+                    $course->id
+                )->count();
+
+                // Memeriksa kuota kursus
+                if ($jumlahTerdaftar >= $course->quota) {
+                    throw new \RuntimeException(
+                        'Maaf, kuota kursus sudah penuh.'
+                    );
+                }
+
+                // Menyimpan enrollment
+                Enrollment::create([
+                    'participant_id' => $data['participant_id'],
+                    'course_id' => $data['course_id'],
+                    'status' => 'registered',
+                ]);
+            });
+
+        } catch (\RuntimeException $e) {
             return back()
                 ->withInput()
                 ->withErrors([
-                    'course_id' => 'Course tidak tersedia atau sudah ditutup.',
+                    'course_id' => $e->getMessage(),
                 ]);
         }
-
-        // Menentukan status awal enrollment
-        $data['status'] = 'registered';
-
-        // Menyimpan enrollment
-        Enrollment::create($data);
 
         return redirect()
             ->route('enrollments.index')
